@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://radarcampinas.github.io/radarcampinas/sitemap.xml
+Sitemap: https://radarcampinas.com/sitemap.xml

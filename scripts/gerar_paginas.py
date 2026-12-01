@@ -12,7 +12,7 @@ import html, json, os, pathlib, re, shutil, sys, unicodedata
 from datetime import date
 
 SITE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "site")
-BASE = os.environ.get("RADAR_BASE", "https://radarcampinas.github.io/radarcampinas/").rstrip("/") + "/"
+BASE = os.environ.get("RADAR_BASE", "https://radarcampinas.com/").rstrip("/") + "/"
 SAPL = "https://sapl.campinas.sp.leg.br"
 D = SITE / "dados"
 ld = lambda n: json.load(open(D / n, encoding="utf-8"))

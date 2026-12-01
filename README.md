@@ -54,6 +54,12 @@ python -I -X utf8 scripts/atualizar.py --semanal  # inclui atos de suplência e 
 - O PNCP costuma responder 503 de madrugada. Quando uma etapa de apoio (leis, TCE-SP ou PNCP) não termina, `site/dados/atualizacao.json` registra `"pendentes"`; enquanto houver pendência, as próximas execuções do dia (GitHub às 12:00 e o computador de reserva) rodam de novo por completo.
 - No GitHub, "Run workflow" tem a opção **forçar** para atualizar mesmo que o site já esteja atualizado hoje.
 
+## Hospedagem (radarcampinas.com)
+- O site fica numa VPS da Hostinger, servido pelo Caddy que já roda lá (contêiner `agendapro-caddy-1`): configuração em `/srv/radarcampinas/radar.caddy`, importada por uma linha no `Caddyfile` do AgendaPro, e a pasta é montada por `docker-compose.override.yml`.
+- DNS e proxy no Cloudflare (nuvem laranja), SSL "Full (strict)" com o certificado de origem do Cloudflare em `/srv/radarcampinas/certs/`. `www` redireciona para `radarcampinas.com`.
+- `.github/workflows/deploy-vps.yml` copia `site/` para a VPS (usuário `radar`, chave restrita a `rrsync /srv/radarcampinas/site`) a cada mudança em `site/` e depois da atualização noturna.
+- Endereço base das páginas geradas: `RADAR_BASE` em `scripts/gerar_paginas.py` (padrão `https://radarcampinas.com/`). O GitHub Pages continua como cópia de reserva.
+
 ## Ver o site
 ```bash
 node scripts/servir.js site 8768

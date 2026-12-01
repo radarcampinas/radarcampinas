@@ -1,0 +1,77 @@
+name: Publicar o site na VPS (radarcampinas.com)
+
+# Copia a pasta site/ para a VPS (Hostinger), onde o Caddy serve https://radarcampinas.com atrás do Cloudflare.
+# Dispara quando site/ muda na main, à mão (aba Actions) ou pela atualização noturna (gh workflow run).
+#
+# Segredos (Settings > Secrets and variables > Actions):
+#   VPS_HOST         IP da VPS (o SSH não passa pelo Cloudflare)
+#   VPS_PORT         porta do SSH (22 se vazio)
+#   VPS_KNOWN_HOSTS  linha do "ssh-keyscan" da VPS (evita conectar num servidor falso)
+#   VPS_SSH_KEY      chave privada do usuário "radar"; na VPS ela só pode usar rrsync em /srv/radarcampinas/site
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/deploy-vps.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir os segredos
+        id: seg
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KH: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KEY" ] || [ -z "$KH" ]; then
+            echo "::warning title=VPS não configurada::Faltam os segredos VPS_HOST, VPS_SSH_KEY ou VPS_KNOWN_HOSTS. Nada foi enviado."
+            echo "ok=nao" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=sim" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preparar a chave SSH
+        if: steps.seg.outputs.ok == 'sim'
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KH: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KH" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
+
+      - name: Enviar site/ para a VPS
+        if: steps.seg.outputs.ok == 'sim'
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          PORT: ${{ secrets.VPS_PORT }}
+        run: |
+          # -rlpt (sem dono/grupo: o usuário radar não é administrador); --delete tira da VPS o que saiu do site
+          rsync -rlptz --delete --chmod=D755,F644 --stats \
+            -e "ssh -p ${PORT:-22} -i $HOME/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts" \
+            site/ "radar@${HOST}:" | tail -15
+
+      - name: Conferir o site no ar
+        if: steps.seg.outputs.ok == 'sim'
+        run: |
+          esperado=$(python3 -c "import json;print(json.load(open('site/dados/atualizacao.json'))['em'])")
+          for i in 1 2 3 4 5 6; do
+            noar=$(curl -s -m 20 "https://radarcampinas.com/dados/atualizacao.json?x=$RANDOM" | python3 -c "import json,sys;print(json.load(sys.stdin).get('em',''))" 2>/dev/null || true)
+            if [ "$noar" = "$esperado" ]; then echo "::notice title=Site no ar::radarcampinas.com mostra a atualização de $noar"; exit 0; fi
+            sleep 10
+          done
+          echo "::warning title=Site no ar diferente do esperado::esperado $esperado, no ar '$noar' (pode ser cache do Cloudflare; confira em alguns minutos)"

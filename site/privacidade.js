@@ -41,7 +41,7 @@ function paginaPrivacidade() {
     <h2>O que o site coleta</h2>
     <ul class="nao-faz">
       <li><b>Nada seu.</b> Não há cadastro, login, formulário nem cookies do site. ${temMedicao() ? 'Contamos quantas pessoas visitam cada página com o <b>GoatCounter</b>, uma ferramenta que não usa cookies e foi feita para não identificar quem visita (só contagens, como página, país e tipo de aparelho).' : 'Não medimos visitas com ferramentas de rastreamento.'}</li>
-      <li><b>Servidores de terceiros veem o seu acesso.</b> Como qualquer site, o endereço de internet (IP) de quem acessa pode ser registrado por quem entrega os arquivos: o <b>GitHub</b> (onde o site está hospedado), o <b>Google Fonts</b> (que entrega a fonte das letras), o site da <b>Câmara Municipal</b> (de onde vêm as fotos dos vereadores)${temMedicao() ? ' e o <b>GoatCounter</b> (contagem de visitas)' : ''}. Cada um tem a sua própria política de privacidade.</li>
+      <li><b>Servidores de terceiros veem o seu acesso.</b> Como qualquer site, o endereço de internet (IP) de quem acessa pode ser registrado por quem entrega os arquivos: o <b>Cloudflare</b> (que protege e entrega o site), o servidor da <b>Hostinger</b> onde ele fica, o <b>Google Fonts</b> (que entrega a fonte das letras), o site da <b>Câmara Municipal</b> (de onde vêm as fotos dos vereadores)${temMedicao() ? ' e o <b>GoatCounter</b> (contagem de visitas)' : ''}. Cada um tem a sua própria política de privacidade.</li>
       <li><b>Links para fora.</b> Ao clicar em um link para a Câmara, o TCE-SP, o PNCP ou o Apoia.se, você sai deste site e passa a valer a política do site de destino.</li>
     </ul>
 
