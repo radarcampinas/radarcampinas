@@ -19,7 +19,7 @@ window.SITE = {
    espacos: o número ("data-ad-slot") de cada bloco de anúncio criado no AdSense depois da aprovação. Vazio = o espaço não aparece.
    Depois de mudar aqui, rode scripts/gerar_paginas.py (ou espere a atualização noturna): ele atualiza o index.html, as páginas e o ads.txt. */
 window.ANUNCIOS = {
-  cliente: "",
+  cliente: "ca-pub-7085717883908509",
   espacos: {
     inicio: "",     // página inicial, entre os números e "Dinheiro público"
     vereador: "",   // página do vereador, depois dos números
