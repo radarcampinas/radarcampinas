@@ -25,6 +25,14 @@ META = G["meta"]
 _cfg = (SITE / "config.js").read_text(encoding="utf-8") if (SITE / "config.js").exists() else ""
 _pega = lambda k: (re.search(k + r'\s*:\s*"([^"]*)"', _cfg) or [None, ""])[1].strip()
 GC, EMAIL = _pega("goatcounter"), _pega("contatoEmail")
+# AdSense (config.js > window.ANUNCIOS): só entra se "cliente" for um ca-pub válido
+ADS_CLIENTE = _pega("cliente") if re.fullmatch(r"ca-pub-\d{10,20}", _pega("cliente") or "") else ""
+ADS_SLOT_PAG = _pega("paginas") if re.fullmatch(r"\d{6,20}", _pega("paginas") or "") else ""
+ADS_HEAD = (f'<meta name="google-adsense-account" content="{ADS_CLIENTE}">' + chr(10) +
+            f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADS_CLIENTE}" crossorigin="anonymous"></script>') if ADS_CLIENTE else ""
+ADS_BLOCO = (f'<aside class="anuncio" aria-label="Publicidade"><span class="anuncio-rot">Publicidade</span>'
+             f'<ins class="adsbygoogle" style="display:block" data-ad-client="{ADS_CLIENTE}" data-ad-slot="{ADS_SLOT_PAG}" data-ad-format="auto" data-full-width-responsive="true"></ins>'
+             f'<script>(window.adsbygoogle=window.adsbygoogle||[]).push({{}});</script></aside>') if (ADS_CLIENTE and ADS_SLOT_PAG) else ""
 if not re.fullmatch(r"[A-Za-z0-9-]{2,40}", GC or ""):
     GC = ""
 if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", EMAIL or ""):
@@ -80,12 +88,13 @@ def pagina(caminho, titulo, descricao, corpo, spa, extra_head=""):
 <link rel="icon" type="image/svg+xml" href="{ICONE}">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{prof}style.css">
-{extra_head}{GCSCRIPT}</head>
+{extra_head}{GCSCRIPT}{ADS_HEAD}</head>
 <body>
 <header class="topo"><a class="marca" href="{BASE}">{LOGO}Radar Campinas</a><nav aria-label="Principal">{nav}</nav><span class="data">Dados de {dbr(META['gerado_em'])}</span></header>
 <main class="pag" style="max-width:900px;margin:0 auto;padding:24px 16px 40px">
 {corpo}
 <p style="margin:28px 0 0"><a class="btn-sec" href="{BASE}{spa}">Ver a página completa e interativa ›</a></p>
+{ADS_BLOCO}
 </main>
 <footer class="rodape"><p class="ao-vivo"><b>Dados atualizados em {dbr(META['gerado_em'])}</b> · Câmara até a sessão de {dbr(META['ultima_sessao_com_lista'])}</p>
 <p>Site independente e <b>não oficial</b>, com dados da Câmara Municipal de Campinas, do TCE-SP e do PNCP. Não damos nota nem opinião: cada informação tem link para a fonte oficial.</p>
@@ -217,6 +226,18 @@ pagina("licitacoes/", "Licitações e contratos de Campinas", f"{nf(LIC['n'])} c
 
 pagina("sobre/", "O que é este site", "Um jeito fácil de ver o que acontece na Câmara de Campinas e nas contas da cidade, com dados oficiais, sem nota e sem opinião.",
        '<p class="eyebrow">Entenda o site</p><h1>O que é o Radar Campinas</h1><p style="font-size:1.15rem">Um jeito fácil de ver o que acontece na Câmara de Campinas e nas contas da cidade. Pegamos os dados que os próprios órgãos públicos publicam e organizamos para qualquer pessoa entender.</p><ul style="padding-left:20px;display:flex;flex-direction:column;gap:8px"><li><b>Buscamos os dados oficiais</b> da Câmara Municipal, do TCE-SP e do PNCP.</li><li><b>Organizamos em palavras simples:</b> presença, votos, propostas, leis, gastos e licitações.</li><li><b>Mostramos de onde veio cada número</b>, com link para a página oficial.</li><li><b>Não damos nota nem opinião</b> e este site não é oficial.</li></ul>', "#/sobre")
+
+# ---------------- AdSense: ads.txt e tag no <head> da página principal ----------------
+ads_txt = SITE / "ads.txt"
+if ADS_CLIENTE:
+    ads_txt.write_text(f"google.com, {ADS_CLIENTE.replace('ca-', '')}, DIRECT, f08c47fec0942fa0" + chr(10), encoding="utf-8")
+else:
+    ads_txt.unlink(missing_ok=True)
+_idx = SITE / "index.html"
+_h = _idx.read_text(encoding="utf-8")
+_novo = re.sub(r"<!-- adsense:inicio -->.*?<!-- adsense:fim -->", lambda m: "<!-- adsense:inicio -->" + (chr(10) + ADS_HEAD + chr(10) if ADS_HEAD else "") + "<!-- adsense:fim -->", _h, flags=re.S)
+if _novo != _h:
+    _idx.write_text(_novo, encoding="utf-8")
 
 # ---------------- sitemap e robots ----------------
 urls = [("", "1.0")] + [(p, "0.9" if p in ("vereadores/", "leis/", "gastos/", "licitacoes/", "pedidos-repetidos/") else "0.7" if p.startswith("vereador/") else "0.6") for p in paginas]

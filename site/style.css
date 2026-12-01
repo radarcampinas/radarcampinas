@@ -411,3 +411,6 @@ section.dinheiro-cartoes .cabecalho{margin-bottom:18px}
 .ao-vivo.atrasado b{color:#FBBF24}
 .ao-vivo.atrasado .pulso{background:#FBBF24!important;animation:none}
 .rodape-links{margin:12px 0 0;font-size:.9rem}.rodape-links a{color:#fff}
+/* espaço de anúncio: separado do conteúdo e sempre marcado como "Publicidade" */
+.anuncio{margin:32px 0;padding:10px 0 4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);min-height:110px}
+.anuncio-rot{display:block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}

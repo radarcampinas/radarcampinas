@@ -156,6 +156,7 @@ function paginaInicial() {
       </div>
     </section>
 
+    ${espacoAnuncio("inicio")}
     ${blocoDinheiro()}
 
     ${secaoPropostasCidade()}
@@ -193,6 +194,7 @@ function paginaInicial() {
   ligarCaixaBusca();
   iniciarSalariometro();
   kpiLeisInicio();
+  ativarAnuncios();
   cartaoProblemaQueNaoSome();
   carregarLocais().then(l => { const s = document.getElementById("bairros-slot"); if (s) s.outerHTML = blocoBairros(l); });
   const lista = document.getElementById("lista");
@@ -300,6 +302,7 @@ async function paginaVereador(id) {
         ${VERIF && VERIF.salario ? kpi({icone: "cash", cor: "c-verde", num: ext(VERIF.salario.norma.pagina, BRL(VERIF.salario.valor_mensal).replace(",00", "")), extra: "por mês", rotulo: "salário bruto (subsídio)", selos: selo("oficial", "Resolução nº 1.000/2023"), nota: "Igual para todos os vereadores, fixado em lei para 2025–2028. Valor bruto, antes de descontos."}) : ""}
       </div>
       ${cardAfast}
+      ${espacoAnuncio("vereador")}
 
       <details class="secao" id="sec-presenca">
         <summary><span class="tile c-verde">${ico("cal")}</span><span class="st"><b>Presença nas sessões</b><small>Linha do tempo, mês a mês e como o número é calculado</small></span></summary>
@@ -363,6 +366,7 @@ async function paginaVereador(id) {
     </section>`;
 
   kpiLeisVereador(id);
+  ativarAnuncios();
   montarVotos(v, votosDele);
   montarPropostas(v);
   const abre = idSec => { const d = document.getElementById(idSec); if (d) d.open = true; return d; };

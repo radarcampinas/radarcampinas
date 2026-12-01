@@ -60,6 +60,10 @@ python -I -X utf8 scripts/atualizar.py --semanal  # inclui atos de suplência e 
 - `.github/workflows/deploy-vps.yml` copia `site/` para a VPS (usuário `radar`, chave restrita a `rrsync /srv/radarcampinas/site`) a cada mudança em `site/` e depois da atualização noturna.
 - Endereço base das páginas geradas: `RADAR_BASE` em `scripts/gerar_paginas.py` (padrão `https://radarcampinas.com/`). O GitHub Pages continua como cópia de reserva.
 
+## Anúncios (Google AdSense) — desligados até preencher `site/config.js`
+- `window.ANUNCIOS.cliente` (ca-pub-...) liga: tag no `<head>` (index.html entre `<!-- adsense:inicio -->` e `<!-- adsense:fim -->`, e páginas estáticas), `ads.txt` na raiz e a seção "Anúncios" (cookies do Google) na página de privacidade. Tudo isso é escrito por `scripts/gerar_paginas.py`.
+- `window.ANUNCIOS.espacos` (inicio, vereador, paginas): número `data-ad-slot` de cada bloco criado no AdSense depois da aprovação. Vazio = espaço não aparece. Cada espaço é marcado como "Publicidade" (`site/anuncios.js`).
+
 ## Ver o site
 ```bash
 node scripts/servir.js site 8768
