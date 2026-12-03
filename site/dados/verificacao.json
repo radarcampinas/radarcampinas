@@ -1,11 +1,11 @@
 {
- "gerado_em": "2026-12-02",
+ "gerado_em": "2026-12-03",
  "presenca_relatorio": {
   "comparados": 38,
   "iguais": 5,
   "periodo": "01/01/2025 a 14/11/2026",
   "sessoes_base_oficial": 169,
-  "sessoes_com_lista_nossa": 168,
+  "sessoes_com_lista_nossa": 172,
   "diferentes": [
    "Ailton da Farmácia",
    "Arnaldo Salvetti",
@@ -115,7 +115,7 @@
  },
  "autoria": {
   "comparados": 38,
-  "iguais": 34
+  "iguais": 35
  },
  "votos": {
   "votacoes_desde_inicio": 4675,
@@ -154,8 +154,8 @@
   "pago_total": 18298384852.05,
   "soma_confere": true,
   "fornecedores_contratos_no_tce": [
-   1287,
-   1515
+   1290,
+   1523
   ],
   "camara_pago": 355144852.54,
   "terceiros_total": 9299123564.05,
@@ -175,9 +175,9 @@
   ]
  },
  "licitacoes": {
-  "compras": 3908,
-  "contratos": 2778,
-  "valor_homologado": 2333232061.9,
+  "compras": 3925,
+  "contratos": 2799,
+  "valor_homologado": 2333428533.06,
   "ids_unicos": true,
   "orgaos": [
    "Camprev",
@@ -188,12 +188,12 @@
    "Setec"
   ],
   "primeira": "2025-01-06",
-  "ultima": "2026-12-01"
+  "ultima": "2026-12-02"
  },
  "extracao": {
-  "indicacoes": 22370,
-  "com_rua": 0.846,
-  "com_bairro": 0.93,
+  "indicacoes": 22441,
+  "com_rua": 0.847,
+  "com_bairro": 0.931,
   "amostra_manual": {
    "n": 40,
    "erros_claros_rua_ou_bairro": 3,
@@ -201,62 +201,7 @@
    "nota": "Lida à mão por quem fez o site, em 14/11/2026. Amostra pequena: margem de erro grande."
   }
  },
- "downloads": [
-  {
-   "endpoint": "sessao/sessaoplenariapresenca",
-   "esperado": 44013,
-   "baixado": 44013,
-   "ok": true
-  },
-  {
-   "endpoint": "sessao/presencaordemdia",
-   "esperado": 42360,
-   "baixado": 42360,
-   "ok": true
-  },
-  {
-   "endpoint": "sessao/ordemdia",
-   "esperado": 13925,
-   "baixado": 13925,
-   "ok": true
-  },
-  {
-   "endpoint": "sessao/expedientemateria",
-   "esperado": 14365,
-   "baixado": 14365,
-   "ok": true
-  },
-  {
-   "endpoint": "sessao/registrovotacao",
-   "esperado": 27597,
-   "baixado": 27597,
-   "ok": true
-  },
-  {
-   "endpoint": "sessao/votoparlamentar",
-   "esperado": 131079,
-   "baixado": 131079,
-   "ok": true
-  },
-  {
-   "endpoint": "sessao/justificativaausencia",
-   "esperado": 0,
-   "baixado": 0,
-   "ok": true
-  },
-  {
-   "endpoint": "materia/autoria",
-   "esperado": 447960,
-   "baixado": 447960,
-   "ok": true
-  },
-  {
-   "endpoint": "materia/materialegislativa (desde 2025)",
-   "esperado": 30721,
-   "baixado": 30721,
-   "ok": true
-  }
- ],
+ "downloads": [],
  "correcoes": [
   {
    "data": "14/11/2026",
