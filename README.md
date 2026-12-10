@@ -54,6 +54,10 @@ python -I -X utf8 scripts/atualizar.py --semanal  # inclui atos de suplência e 
 - O PNCP costuma responder 503 de madrugada. Quando uma etapa de apoio (leis, TCE-SP ou PNCP) não termina, `site/dados/atualizacao.json` registra `"pendentes"`; enquanto houver pendência, as próximas execuções do dia (GitHub às 12:00 e o computador de reserva) rodam de novo por completo.
 - No GitHub, "Run workflow" tem a opção **forçar** para atualizar mesmo que o site já esteja atualizado hoje.
 
+## Conteúdo para robôs sem JavaScript (AdSense e Google)
+- A página inicial traz um resumo em HTML (entre `<!-- prerender:inicio -->` e `<!-- prerender:fim -->` no `index.html`) que o JavaScript substitui ao carregar; o rodapé também (`prerender-rodape`). Há um `<noscript>` explicando.
+- Páginas com endereço próprio: `/sobre/`, `/metodologia/`, `/contato/`, `/privacidade/`. Os textos ficam em `scripts/paginas_institucionais.py` (leem os números reais dos dados e mudam conforme `site/config.js`: anúncios, GoatCounter, e-mail). Tudo é regerado por `scripts/gerar_paginas.py` na atualização noturna. A rota antiga `#/privacidade` redireciona para `/privacidade/`.
+
 ## Hospedagem (radarcampinas.com)
 - O site fica numa VPS da Hostinger, servido pelo Caddy que já roda lá (contêiner `agendapro-caddy-1`): configuração em `/srv/radarcampinas/radar.caddy`, importada por uma linha no `Caddyfile` do AgendaPro, e a pasta é montada por `docker-compose.override.yml`.
 - DNS e proxy no Cloudflare (nuvem laranja), SSL "Full (strict)" com o certificado de origem do Cloudflare em `/srv/radarcampinas/certs/`. `www` redireciona para `radarcampinas.com`.

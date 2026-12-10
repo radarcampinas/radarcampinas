@@ -22,6 +22,12 @@ try:
 except Exception:
     AF = {"mesa": {"cargos": {}}}
 META = G["meta"]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import paginas_institucionais as PI
+try:
+    VERIF = ld("verificacao.json")
+except Exception:
+    VERIF = {}
 _cfg = (SITE / "config.js").read_text(encoding="utf-8") if (SITE / "config.js").exists() else ""
 _pega = lambda k: (re.search(k + r'\s*:\s*"([^"]*)"', _cfg) or [None, ""])[1].strip()
 GC, EMAIL = _pega("goatcounter"), _pega("contatoEmail")
@@ -61,9 +67,10 @@ def semac(s):
 LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="#7FA2FF" stroke-width="2"/><circle cx="16" cy="16" r="8" fill="none" stroke="#7FA2FF" stroke-width="2" opacity="0.6"/><path d="M16 16L26 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="16" r="2.4" fill="#fff"/></svg>'
 ICONE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314213D'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='2.8' fill='%23fff'/%3E%3Cpath d='M16 16l7-7' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"
 paginas = []  # (caminho relativo, prioridade)
+CTX = {}  # preenchido depois que os dados e os endereços dos vereadores existem (ver "contexto das páginas institucionais")
 
 
-def pagina(caminho, titulo, descricao, corpo, spa, extra_head=""):
+def pagina(caminho, titulo, descricao, corpo, spa, extra_head="", cta=True, anuncio=True):
     """caminho: 'vereador/ailton/' ; spa: rota do site interativo, ex. '#/v/311'."""
     prof = "../" * caminho.strip("/").count("/") + "../" if caminho.strip("/") else ""
     prof = "../" * (caminho.strip("/").count("/") + 1)
@@ -72,6 +79,8 @@ def pagina(caminho, titulo, descricao, corpo, spa, extra_head=""):
     GCSCRIPT = (f'<script data-goatcounter="https://{GC}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>' + chr(10)) if GC else ""
     contato = f' · <a href="mailto:{esc(EMAIL)}">Contato</a>' if EMAIL else ""
     t = f"{titulo} | Radar Campinas"
+    CTA_HTML = f'<p style="margin:28px 0 0"><a class="btn-sec" href="{BASE}{spa}">Ver a página completa e interativa ›</a></p>' if cta else ""
+    ADS_HTML = ADS_BLOCO if anuncio else ""
     doc = f"""<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -93,12 +102,10 @@ def pagina(caminho, titulo, descricao, corpo, spa, extra_head=""):
 <header class="topo"><a class="marca" href="{BASE}">{LOGO}Radar Campinas</a><nav aria-label="Principal">{nav}</nav><span class="data">Dados de {dbr(META['gerado_em'])}</span></header>
 <main class="pag" style="max-width:900px;margin:0 auto;padding:24px 16px 40px">
 {corpo}
-<p style="margin:28px 0 0"><a class="btn-sec" href="{BASE}{spa}">Ver a página completa e interativa ›</a></p>
-{ADS_BLOCO}
+{CTA_HTML}
+{ADS_HTML}
 </main>
-<footer class="rodape"><p class="ao-vivo"><b>Dados atualizados em {dbr(META['gerado_em'])}</b> · Câmara até a sessão de {dbr(META['ultima_sessao_com_lista'])}</p>
-<p>Site independente e <b>não oficial</b>, com dados da Câmara Municipal de Campinas, do TCE-SP e do PNCP. Não damos nota nem opinião: cada informação tem link para a fonte oficial.</p>
-<p class="rodape-links"><a href="{BASE}#/privacidade">Privacidade e termos</a> · <a href="{BASE}#/sobre">Entenda o site</a> · <a href="https://github.com/radarcampinas/radarcampinas/issues/new?template=erro-nos-dados.md" target="_blank" rel="noopener">Reportar erro</a>{contato}</p></footer>
+<footer class="rodape">{PI.rodape_html(CTX)}</footer>
 </body>
 </html>
 """
@@ -117,7 +124,7 @@ def lista_ul(itens):
 
 
 # limpa as pastas geradas antes (para não sobrar página de vereador que saiu)
-for p in ["vereador", "vereadores", "bairro", "bairros", "grupo", "leis", "pedidos-repetidos", "gastos", "licitacoes", "sobre"]:
+for p in ["vereador", "vereadores", "bairro", "bairros", "grupo", "leis", "pedidos-repetidos", "gastos", "licitacoes", "sobre", "privacidade", "contato", "metodologia"]:
     shutil.rmtree(SITE / p, ignore_errors=True)
 
 # ---------------- vereadores ----------------
@@ -130,6 +137,8 @@ for v in sorted(G["vereadores"], key=lambda v: v["nome"]):
         s = f"{s}-{v['id']}"
     usados.add(s); slugs[v["id"]] = s
 tot_s = META["total_sessoes_com_lista"]
+CTX.update({"BASE": BASE, "META": META, "G": G, "GR": GR, "LEIS": LEIS, "BUS": BUS, "V": VERIF, "GC": GC, "EMAIL": EMAIL, "ADS_CLIENTE": ADS_CLIENTE,
+            "slugs": slugs, "slug": slug, "nf": nf, "dbr": dbr})
 for v in G["vereadores"]:
     s, pr, vt, pres = slugs[v["id"]], v["propostas"], v["votos"], v["presenca"]
     cargo = AF["mesa"]["cargos"].get(str(v["id"]))
@@ -224,8 +233,14 @@ li_m = [f'{esc(m["nome"])}: <b>{nf(m["n"])}</b>' for m in mods]
 pagina("licitacoes/", "Licitações e contratos de Campinas", f"{nf(LIC['n'])} compras e licitações publicadas no PNCP pela Prefeitura de Campinas e entidades ligadas desde {dbr(META['inicio'])}, com valores, objeto e link.",
        f'<p class="eyebrow">Dinheiro público</p><h1>Licitações e contratos</h1><p>Compras, licitações e contratos publicados no PNCP (Portal Nacional de Contratações Públicas) pela Prefeitura e entidades ligadas.</p>{cartoes([(nf(LIC["n"]), "compras e licitações"), (reais(LIC["valor_homologado"]), "valor homologado")])}<h2>Por modalidade</h2>{lista_ul(li_m)}<p class="suave">Licitação ou contrato não prova irregularidade nem que o serviço foi feito.</p>', "#/licitacoes")
 
-pagina("sobre/", "O que é este site", "Um jeito fácil de ver o que acontece na Câmara de Campinas e nas contas da cidade, com dados oficiais, sem nota e sem opinião.",
-       '<p class="eyebrow">Entenda o site</p><h1>O que é o Radar Campinas</h1><p style="font-size:1.15rem">Um jeito fácil de ver o que acontece na Câmara de Campinas e nas contas da cidade. Pegamos os dados que os próprios órgãos públicos publicam e organizamos para qualquer pessoa entender.</p><ul style="padding-left:20px;display:flex;flex-direction:column;gap:8px"><li><b>Buscamos os dados oficiais</b> da Câmara Municipal, do TCE-SP e do PNCP.</li><li><b>Organizamos em palavras simples:</b> presença, votos, propostas, leis, gastos e licitações.</li><li><b>Mostramos de onde veio cada número</b>, com link para a página oficial.</li><li><b>Não damos nota nem opinião</b> e este site não é oficial.</li></ul>', "#/sobre")
+pagina("sobre/", "O que é o Radar Campinas", "Um jeito fácil de ver o que acontece na Câmara de Campinas e nas contas da cidade, com dados oficiais, sem nota e sem opinião.",
+       PI.sobre_html(CTX), "#/sobre", cta=False, anuncio=False)
+pagina("metodologia/", "Metodologia: de onde vêm os números", "De onde vêm os dados do Radar Campinas, como calculamos presença, votos, propostas, leis, gastos e licitações, e o que conseguimos conferir.",
+       PI.metodologia_html(CTX), "#/transparencia", cta=False, anuncio=False)
+pagina("contato/", "Contato e correções", "Como reportar um erro, tirar uma dúvida ou pedir a correção de uma informação no Radar Campinas, um site independente de dados públicos de Campinas.",
+       PI.contato_html(CTX), "#/", cta=False, anuncio=False)
+pagina("privacidade/", "Privacidade e termos de uso", "Política de privacidade e termos de uso do Radar Campinas: o que o site coleta, cookies, anúncios, dados públicos e como pedir correções.",
+       PI.privacidade_html(CTX), "#/", cta=False, anuncio=False)
 
 # ---------------- AdSense: ads.txt e tag no <head> da página principal ----------------
 ads_txt = SITE / "ads.txt"
@@ -239,8 +254,15 @@ _novo = re.sub(r"<!-- adsense:inicio -->.*?<!-- adsense:fim -->", lambda m: "<!-
 if _novo != _h:
     _idx.write_text(_novo, encoding="utf-8")
 
+# ---------------- página inicial: conteúdo pronto no HTML (robôs sem JavaScript) ----------------
+_h = _idx.read_text(encoding="utf-8")
+_h2 = re.sub(r"<!-- prerender:inicio -->.*?<!-- prerender:fim -->", lambda m: "<!-- prerender:inicio -->" + chr(10) + PI.home_html(CTX) + chr(10) + "<!-- prerender:fim -->", _h, flags=re.S)
+_h2 = re.sub(r"<!-- prerender-rodape:inicio -->.*?<!-- prerender-rodape:fim -->", lambda m: "<!-- prerender-rodape:inicio -->" + chr(10) + PI.rodape_html(CTX) + chr(10) + "<!-- prerender-rodape:fim -->", _h2, flags=re.S)
+if _h2 != _h:
+    _idx.write_text(_h2, encoding="utf-8")
+
 # ---------------- sitemap e robots ----------------
-urls = [("", "1.0")] + [(p, "0.9" if p in ("vereadores/", "leis/", "gastos/", "licitacoes/", "pedidos-repetidos/") else "0.7" if p.startswith("vereador/") else "0.6") for p in paginas]
+urls = [("", "1.0")] + [(p, "0.9" if p in ("vereadores/", "leis/", "gastos/", "licitacoes/", "pedidos-repetidos/") else "0.7" if p.startswith("vereador/") or p in ("sobre/", "metodologia/", "privacidade/", "contato/") else "0.6") for p in paginas]
 (SITE / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{BASE}{p}</loc><lastmod>{META['gerado_em']}</lastmod><priority>{pr}</priority></url>\n" for p, pr in urls) + "</urlset>\n", encoding="utf-8")
 (SITE / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {BASE}sitemap.xml\n", encoding="utf-8")
 print(f"{len(paginas)} páginas estáticas (vereadores {len(G['vereadores'])}, bairros {len(bairros)}, grupos {len(META['grupos'])}) + sitemap.xml e robots.txt | base {BASE}")
