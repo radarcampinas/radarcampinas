@@ -154,8 +154,8 @@
   "pago_total": 18298384852.05,
   "soma_confere": true,
   "fornecedores_contratos_no_tce": [
-   1293,
-   1535
+   1294,
+   1540
   ],
   "camara_pago": 355144852.54,
   "terceiros_total": 9299123564.05,
@@ -175,9 +175,9 @@
   ]
  },
  "licitacoes": {
-  "compras": 3932,
-  "contratos": 2822,
-  "valor_homologado": 2333651243.05,
+  "compras": 3960,
+  "contratos": 2831,
+  "valor_homologado": 4477004390.69,
   "ids_unicos": true,
   "orgaos": [
    "Camprev",
@@ -188,7 +188,7 @@
    "Setec"
   ],
   "primeira": "2025-01-06",
-  "ultima": "2026-12-04"
+  "ultima": "2026-12-11"
  },
  "extracao": {
   "indicacoes": 22652,
