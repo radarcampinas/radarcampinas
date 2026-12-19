@@ -60,18 +60,28 @@ jobs:
           HOST: ${{ secrets.VPS_HOST }}
           PORT: ${{ secrets.VPS_PORT }}
         run: |
-          # -rlpt (sem dono/grupo: o usuário radar não é administrador); --delete tira da VPS o que saiu do site
+          # -rlpt (sem dono/grupo: o usuário radar não é administrador); --delete tira da VPS o que saiu do site.
+          # Nada de "| tail" aqui: o pipe escondia a falha do rsync e a execução saía como sucesso sem enviar nada.
+          RC=0
           rsync -rlptz --delete --chmod=D755,F644 --stats \
             -e "ssh -p ${PORT:-22} -i $HOME/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts" \
-            site/ "radar@${HOST}:" | tail -15
+            site/ "radar@${HOST}:" > rsync.log 2>&1 || RC=$?
+          tail -20 rsync.log
+          if [ "$RC" != "0" ]; then
+            echo "::error title=rsync falhou (código $RC)::$(grep -v '^$' rsync.log | head -8 | sed "s/${HOST}/<vps>/g" | cut -c1-200 | tr '\n' ' ')"
+            exit "$RC"
+          fi
+          echo "::notice title=rsync::$(grep -E 'Number of regular files transferred|Number of created files|Number of deleted files' rsync.log | tr '\n' ' ')"
 
       - name: Conferir o site no ar
         if: steps.seg.outputs.ok == 'sim'
         run: |
-          esperado=$(python3 -c "import json;print(json.load(open('site/dados/atualizacao.json'))['em'])")
+          # compara o sitemap no ar com o do repositório: se a cópia não chegou, a execução falha e o GitHub avisa por e-mail
           for i in 1 2 3 4 5 6; do
-            noar=$(curl -s -m 20 "https://radarcampinas.com/dados/atualizacao.json?x=$RANDOM" | python3 -c "import json,sys;print(json.load(sys.stdin).get('em',''))" 2>/dev/null || true)
-            if [ "$noar" = "$esperado" ]; then echo "::notice title=Site no ar::radarcampinas.com mostra a atualização de $noar"; exit 0; fi
+            if curl -s -m 20 "https://radarcampinas.com/sitemap.xml?x=$RANDOM" | cmp -s - site/sitemap.xml; then
+              echo "::notice title=Site no ar::radarcampinas.com está igual ao repositório"; exit 0
+            fi
             sleep 10
           done
-          echo "::warning title=Site no ar diferente do esperado::esperado $esperado, no ar '$noar' (pode ser cache do Cloudflare; confira em alguns minutos)"
+          echo "::error title=Site no ar diferente do repositório::o sitemap de radarcampinas.com não é o que foi enviado"
+          exit 1
