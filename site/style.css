@@ -414,3 +414,5 @@ section.dinheiro-cartoes .cabecalho{margin-bottom:18px}
 /* espaço de anúncio: separado do conteúdo e sempre marcado como "Publicidade" */
 .anuncio{margin:32px 0;padding:10px 0 4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);min-height:110px}
 .anuncio-rot{display:block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+/* guias e textos longos */
+.artigo p,.artigo li{line-height:1.65}.artigo h2{margin:28px 0 8px;font-size:1.35rem}.artigo p{margin:10px 0}

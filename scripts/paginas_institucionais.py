@@ -6,6 +6,8 @@ Tudo isto é HTML puro: o Google (e qualquer robô sem JavaScript) lê o texto c
 """
 import html as _html
 
+import guias as GU
+
 ISSUE = "https://github.com/radarcampinas/radarcampinas/issues/new?template=erro-nos-dados.md"
 SAPL = "https://sapl.campinas.sp.leg.br"
 TCE = "https://transparencia.tce.sp.gov.br/municipio/campinas"
@@ -57,6 +59,8 @@ def home_html(c):
 quem esteve nas sessões, como cada vereador votou, o que propôs, quais projetos viraram lei, quanto a Prefeitura pagou e que compras e contratos ela abriu.
 Cada número tem link para a fonte oficial, e uma marca diz se ele foi copiado do registro oficial, calculado por nós ou se é uma estimativa.</p>
 {cartoes}
+<h2>Guias: entenda antes de cobrar</h2>
+{_ul([_a(B + "guias/" + s + "/", "<b>" + t + "</b>") + ". " + d for s, t, d, _ in GU.GUIAS])}
 <h2>Os vereadores de Campinas</h2>
 <ul style="columns:2 240px;column-gap:28px;list-style:none;padding:0;margin:0 0 8px">{vs}</ul>
 <h2>Explore</h2>
@@ -69,7 +73,7 @@ def rodape_html(c):
     B, M, dbr = c["BASE"], c["META"], c["dbr"]
     return f"""<p class="ao-vivo"><b>Dados atualizados em {dbr(M['gerado_em'])}</b> · Câmara até a sessão de {dbr(M['ultima_sessao_com_lista'])}</p>
 <p>Dados oficiais da Câmara Municipal de Campinas, do TCE-SP e do PNCP. Este site não dá nota, não compara vereadores e não opina: cada informação tem link para a fonte oficial.</p>
-<p class="rodape-links"><a href="{B}privacidade/">Privacidade e termos</a> · <a href="{B}sobre/">Entenda o site</a> · <a href="{B}metodologia/">Metodologia</a> · <a href="{B}contato/">Contato</a> · <a href="{ISSUE}" target="_blank" rel="noopener">Reportar erro</a></p>"""
+<p class="rodape-links"><a href="{B}privacidade/">Privacidade e termos</a> · <a href="{B}sobre/">Entenda o site</a> · <a href="{B}guias/">Guias</a> · <a href="{B}metodologia/">Metodologia</a> · <a href="{B}contato/">Contato</a> · <a href="{ISSUE}" target="_blank" rel="noopener">Reportar erro</a></p>"""
 
 
 # ---------------------------------------------------------------- sobre

@@ -82,7 +82,7 @@ function rodape() {
   <strong>Estimativa</strong> ou <strong>Não confirmado</strong>. Os grupos de propostas, os tipos de pedido e a leitura de rua e bairro são regras nossas, não classificação oficial da Câmara.
   O texto de cada proposta (em letras maiúsculas) é copiado do registro oficial. <a href="#/transparencia">Veja a página Transparência</a>: fontes, conferências, o que não conseguimos confirmar e os erros nossos que já corrigimos.</p>
   <p class="suave">Logos dos partidos: Wikimedia Commons, arquivos marcados como domínio público.</p>
-  <p class="rodape-links"><a href="privacidade/">Privacidade e termos</a> · <a href="sobre/">Entenda o site</a> · <a href="metodologia/">Metodologia</a> · <a href="contato/">Contato</a> · <a href="https://github.com/radarcampinas/radarcampinas/issues/new" target="_blank" rel="noopener" data-reportar>Reportar erro</a></p>`;
+  <p class="rodape-links"><a href="privacidade/">Privacidade e termos</a> · <a href="sobre/">Entenda o site</a> · <a href="guias/">Guias</a> · <a href="metodologia/">Metodologia</a> · <a href="contato/">Contato</a> · <a href="https://github.com/radarcampinas/radarcampinas/issues/new" target="_blank" rel="noopener" data-reportar>Reportar erro</a></p>`;
 }
 
 function marcarNav(rota) {

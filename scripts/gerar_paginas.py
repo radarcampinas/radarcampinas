@@ -24,6 +24,8 @@ except Exception:
 META = G["meta"]
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import paginas_institucionais as PI
+import guias as GU
+import vereador_detalhe as VD
 try:
     VERIF = ld("verificacao.json")
 except Exception:
@@ -70,17 +72,20 @@ paginas = []  # (caminho relativo, prioridade)
 CTX = {}  # preenchido depois que os dados e os endereços dos vereadores existem (ver "contexto das páginas institucionais")
 
 
-def pagina(caminho, titulo, descricao, corpo, spa, extra_head="", cta=True, anuncio=True):
+def pagina(caminho, titulo, descricao, corpo, spa, extra_head="", cta=True, anuncio=False, indexar=True):
     """caminho: 'vereador/ailton/' ; spa: rota do site interativo, ex. '#/v/311'."""
     prof = "../" * caminho.strip("/").count("/") + "../" if caminho.strip("/") else ""
     prof = "../" * (caminho.strip("/").count("/") + 1)
     url = BASE + caminho
-    nav = "".join(f'<a href="{prof}{h}">{t}</a>' for h, t in [("vereadores/", "Vereadores"), ("leis/", "O que virou lei"), ("gastos/", "Gastos"), ("licitacoes/", "Licitações"), ("pedidos-repetidos/", "Pedidos repetidos"), ("bairros/", "Bairros"), ("sobre/", "Sobre")])
+    nav = "".join(f'<a href="{prof}{h}">{t}</a>' for h, t in [("vereadores/", "Vereadores"), ("leis/", "O que virou lei"), ("gastos/", "Gastos"), ("licitacoes/", "Licitações"), ("pedidos-repetidos/", "Pedidos repetidos"), ("bairros/", "Bairros"), ("guias/", "Guias"), ("sobre/", "Sobre")])
     GCSCRIPT = (f'<script data-goatcounter="https://{GC}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>' + chr(10)) if GC else ""
     contato = f' · <a href="mailto:{esc(EMAIL)}">Contato</a>' if EMAIL else ""
     t = f"{titulo} | Radar Campinas"
     CTA_HTML = f'<p style="margin:28px 0 0"><a class="btn-sec" href="{BASE}{spa}">Ver a página completa e interativa ›</a></p>' if cta else ""
     ADS_HTML = ADS_BLOCO if anuncio else ""
+    # a metatag (verificação da conta) vai em todas; o script de anúncios só nas páginas com conteúdo próprio
+    ADS_TAGS = ADS_HEAD if anuncio else (f'<meta name="google-adsense-account" content="{ADS_CLIENTE}">' if ADS_CLIENTE else "")
+    ROBOTS = "" if indexar else '<meta name="robots" content="noindex,follow">' + chr(10)
     doc = f"""<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -97,7 +102,7 @@ def pagina(caminho, titulo, descricao, corpo, spa, extra_head="", cta=True, anun
 <link rel="icon" type="image/svg+xml" href="{ICONE}">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{prof}style.css">
-{extra_head}{GCSCRIPT}{ADS_HEAD}</head>
+{ROBOTS}{extra_head}{GCSCRIPT}{ADS_TAGS}</head>
 <body>
 <header class="topo"><a class="marca" href="{BASE}">{LOGO}Radar Campinas</a><nav aria-label="Principal">{nav}</nav><span class="data">Dados de {dbr(META['gerado_em'])}</span></header>
 <main class="pag" style="max-width:900px;margin:0 auto;padding:24px 16px 40px">
@@ -112,7 +117,8 @@ def pagina(caminho, titulo, descricao, corpo, spa, extra_head="", cta=True, anun
     arq = SITE / caminho / "index.html" if caminho else SITE / "index.html"
     arq.parent.mkdir(parents=True, exist_ok=True)
     arq.write_text(doc, encoding="utf-8")
-    paginas.append(caminho)
+    if indexar:
+        paginas.append(caminho)  # só o que é indexado entra no sitemap
 
 
 def cartoes(itens):
@@ -124,7 +130,7 @@ def lista_ul(itens):
 
 
 # limpa as pastas geradas antes (para não sobrar página de vereador que saiu)
-for p in ["vereador", "vereadores", "bairro", "bairros", "grupo", "leis", "pedidos-repetidos", "gastos", "licitacoes", "sobre", "privacidade", "contato", "metodologia"]:
+for p in ["vereador", "vereadores", "bairro", "bairros", "grupo", "leis", "pedidos-repetidos", "gastos", "licitacoes", "sobre", "privacidade", "contato", "metodologia", "guias"]:
     shutil.rmtree(SITE / p, ignore_errors=True)
 
 # ---------------- vereadores ----------------
@@ -138,7 +144,8 @@ for v in sorted(G["vereadores"], key=lambda v: v["nome"]):
     usados.add(s); slugs[v["id"]] = s
 tot_s = META["total_sessoes_com_lista"]
 CTX.update({"BASE": BASE, "META": META, "G": G, "GR": GR, "LEIS": LEIS, "BUS": BUS, "V": VERIF, "GC": GC, "EMAIL": EMAIL, "ADS_CLIENTE": ADS_CLIENTE,
-            "slugs": slugs, "slug": slug, "nf": nf, "dbr": dbr})
+            "slugs": slugs, "slug": slug, "nf": nf, "dbr": dbr, "GAS": GAS, "LICD": LIC})
+VOT = ld("votos.json")
 for v in G["vereadores"]:
     s, pr, vt, pres = slugs[v["id"]], v["propostas"], v["votos"], v["presenca"]
     cargo = AF["mesa"]["cargos"].get(str(v["id"]))
@@ -158,10 +165,11 @@ for v in G["vereadores"]:
 <p>Dos {nf(vt['total'])} votos registrados: <b>{nf(vt.get('F', 0))}</b> a favor, <b>{nf(vt.get('C', 0))}</b> contra, <b>{nf(vt.get('A', 0))}</b> abstenções e <b>{nf(vt.get('X', 0))}</b> ausências. Só entram votações em que o voto de cada vereador foi registrado no sistema da Câmara.</p>
 <h2>Propostas apresentadas</h2>
 <p>{nf(pr['total'])} propostas desde {dbr(META['inicio'])}, separadas em grupos por uma regra igual para todos os vereadores: {'; '.join(grupos_txt)}.</p>
+{VD.detalhe(CTX, v, GR, VOT)}
 <h2>Como ler estes números</h2>
 {lista_ul(["Presença: sessões em que o nome aparece na lista de presença oficial. Não calculamos porcentagem, porque o cadastro da Câmara não informa com precisão quando cada pessoa assumiu ou saiu.", "Os números são calculados por nós a partir de dados oficiais e conferidos com o relatório de presença da Câmara. Os grupos de propostas são uma estimativa.", f'Fonte: <a href="{SAPL}/parlamentar/{v["id"]}" target="_blank" rel="noopener">página oficial de {esc(v["nome"])} na Câmara</a>.'])}"""
     ld_json = json.dumps({"@context": "https://schema.org", "@type": "Person", "name": v["nome"], "jobTitle": "Vereador de Campinas", "worksFor": {"@type": "GovernmentOrganization", "name": "Câmara Municipal de Campinas"}, "url": BASE + f"vereador/{s}/"}, ensure_ascii=False)
-    pagina(f"vereador/{s}/", titulo, desc, corpo, f"#/v/{v['id']}", f'<script type="application/ld+json">{ld_json}</script>\n')
+    pagina(f"vereador/{s}/", titulo, desc, corpo, f"#/v/{v['id']}", f'<script type="application/ld+json">{ld_json}</script>\n', anuncio=True)
 
 linhas = [f'<a href="{BASE}vereador/{slugs[v["id"]]}/"><b>{esc(v["nome"])}</b></a> ({esc(v.get("partido") or "sem partido")}) · {nf(v["propostas"]["total"])} propostas · {nf(v["presenca"]["presente"])} de {nf(tot_s)} sessões' for v in sorted(G["vereadores"], key=lambda v: v["nome"])]
 pagina("vereadores/", "Vereadores de Campinas: presença e votos", f"Lista dos {len(G['vereadores'])} vereadores da 19ª legislatura de Campinas, com presença nas sessões, votos e propostas de cada um, só com dados oficiais.",
@@ -175,7 +183,7 @@ for gi, g in enumerate(META["grupos"]):
     li = [f'{dbr(p["d"])} · <a href="{SAPL}/materia/{p["i"]}" target="_blank" rel="noopener">{esc(p["n"])}</a> (texto completo na Câmara)' for p in sel]
     total = GR_total = sum(1 for p in pedidos if p["g"] == gi)
     pagina(f"grupo/{slug(g['nome'])}/", f"{g['nome']} — propostas dos vereadores", f"{nf(total)} propostas do grupo “{g['nome']}” apresentadas pelos vereadores de Campinas desde {dbr(META['inicio'])}, com link para cada uma na Câmara.",
-           f'<p class="eyebrow">Grupo de propostas</p><h1>{esc(g["nome"])}</h1><p>{esc(g["desc"])}</p><p><b>{nf(total)}</b> propostas com vereador como autor desde {dbr(META["inicio"])}. Os grupos seguem uma regra nossa, igual para todos (estimativa).</p><h2>As mais recentes</h2>{lista_ul(li)}<p class="suave">O texto de cada proposta fica na página oficial da Câmara (link ao lado do número).</p>', f"#/grupo/{gi}")
+           f'<p class="eyebrow">Grupo de propostas</p><h1>{esc(g["nome"])}</h1><p>{esc(g["desc"])}</p><p><b>{nf(total)}</b> propostas com vereador como autor desde {dbr(META["inicio"])}. Os grupos seguem uma regra nossa, igual para todos (estimativa).</p><h2>As mais recentes</h2>{lista_ul(li)}<p class="suave">O texto de cada proposta fica na página oficial da Câmara (link ao lado do número).</p>', f"#/grupo/{gi}", indexar=False)
 
 # ---------------- bairros ----------------
 por_bairro = {}
@@ -196,7 +204,7 @@ for nome, qtd in LOC["bairros"][:250]:
     li = [f'{dbr(p["d"])} · <a href="{SAPL}/materia/{p["i"]}" target="_blank" rel="noopener">{esc(p["n"])}</a> · {esc(BUS["categorias"][p["c"]])}' for p in rec]
     s = slug(nome)
     pagina(f"bairro/{s}/", (f"Pedidos no bairro {nome}, Campinas" if len(nome) <= 30 else f"{nome}: pedidos, Campinas"), f"{nf(len(ps))} pedidos dos vereadores de Campinas citam o bairro {nome}. Veja os tipos de pedido mais comuns e os mais recentes, com link para a Câmara.",
-           f'<p class="eyebrow">Pedidos por bairro</p><h1>{esc(nome)}</h1><p><b>{nf(len(ps))}</b> indicações e outros pedidos dos vereadores citam este bairro desde {dbr(META["inicio"])}. O bairro é lido do texto oficial por um programa e pode errar (estimativa).</p><h2>O que mais se pediu</h2>{lista_ul([f"{esc(c)}: <b>{nf(n)}</b>" for c, n in topc])}<h2>Pedidos mais recentes</h2>{lista_ul(li)}<p class="suave">Pedido repetido ou muitos pedidos não provam que a Prefeitura ignorou o problema.</p>', f"#/busca/{re.sub(' ', '%20', nome)}")
+           f'<p class="eyebrow">Pedidos por bairro</p><h1>{esc(nome)}</h1><p><b>{nf(len(ps))}</b> indicações e outros pedidos dos vereadores citam este bairro desde {dbr(META["inicio"])}. O bairro é lido do texto oficial por um programa e pode errar (estimativa).</p><h2>O que mais se pediu</h2>{lista_ul([f"{esc(c)}: <b>{nf(n)}</b>" for c, n in topc])}<h2>Pedidos mais recentes</h2>{lista_ul(li)}<p class="suave">Pedido repetido ou muitos pedidos não provam que a Prefeitura ignorou o problema.</p>', f"#/busca/{re.sub(' ', '%20', nome)}", indexar=False)
 pagina("bairros/", "Bairros de Campinas mais citados nos pedidos", "Os bairros de Campinas que mais aparecem nos pedidos dos vereadores, com o número de pedidos e link para o que foi pedido em cada um.",
        f'<p class="eyebrow">Pedidos por bairro</p><h1>Bairros mais citados</h1><p>Bairros que aparecem nos pedidos dos vereadores. A contagem é feita por um programa que lê o texto oficial (estimativa).</p>{lista_ul([f"<a href=\"{BASE}bairro/{slug(n)}/\"><b>{esc(n)}</b></a>: {nf(q)} pedidos" for n, q in sorted(bairros, key=lambda x: -x[1])])}', "#/")
 
@@ -226,12 +234,12 @@ po = sorted(GAS["por_orgao"], key=lambda x: -x["pago"])[:8]
 ext = GAS["terceiros_total"]
 li_o = [f'{esc(x["orgao"])}: <b>{reais(x["pago"])}</b>' for x in po]
 pagina("gastos/", "Gastos da Prefeitura de Campinas", f"A Prefeitura de Campinas e suas entidades pagaram {reais(ext)} a empresas e entidades de fora entre {ml(GAS['meses'][0])} e {ml(GAS['meses'][-1])}, segundo o TCE-SP. Veja por órgão.",
-       f'<p class="eyebrow">Dinheiro público</p><h1>Gastos da Prefeitura de Campinas</h1><p>Pagamentos registrados no Portal de Transparência Municipal do TCE-SP, de {ml(GAS["meses"][0])} a {ml(GAS["meses"][-1])}.</p>{cartoes([(reais(ext), "pagos a empresas e entidades de fora (sem contar repasses entre entidades da Prefeitura)"), (nf(GAS["registros"]), "registros analisados")])}<h2>Total pago por órgão (inclui repasses entre as entidades)</h2>{lista_ul(li_o)}<p class="suave">Somas feitas por nós sobre os dados do TCE-SP. Não mostramos nomes de pessoas físicas. Estar na lista de pagamentos não indica irregularidade.</p>', "#/gastos")
+       f'<p class="eyebrow">Dinheiro público</p><h1>Gastos da Prefeitura de Campinas</h1><p>Pagamentos registrados no Portal de Transparência Municipal do TCE-SP, de {ml(GAS["meses"][0])} a {ml(GAS["meses"][-1])}.</p>{cartoes([(reais(ext), "pagos a empresas e entidades de fora (sem contar repasses entre entidades da Prefeitura)"), (nf(GAS["registros"]), "registros analisados")])}<h2>Total pago por órgão (inclui repasses entre as entidades)</h2>{lista_ul(li_o)}<p class="suave">Somas feitas por nós sobre os dados do TCE-SP. Não mostramos nomes de pessoas físicas. Estar na lista de pagamentos não indica irregularidade.</p><h2>Antes de tirar conclusões</h2><p>Um valor alto não diz, sozinho, se houve problema: entre os maiores recebedores há bancos, tributos, coleta de lixo e benefícios dos servidores. Entenda as etapas do gasto no guia <a href="{BASE}guias/empenhado-liquidado-pago/">Empenhado, liquidado e pago</a>.</p>', "#/gastos")
 
 mods = sorted(LIC["modalidades"], key=lambda x: -x["n"])[:8]
 li_m = [f'{esc(m["nome"])}: <b>{nf(m["n"])}</b>' for m in mods]
 pagina("licitacoes/", "Licitações e contratos de Campinas", f"{nf(LIC['n'])} compras e licitações publicadas no PNCP pela Prefeitura de Campinas e entidades ligadas desde {dbr(META['inicio'])}, com valores, objeto e link.",
-       f'<p class="eyebrow">Dinheiro público</p><h1>Licitações e contratos</h1><p>Compras, licitações e contratos publicados no PNCP (Portal Nacional de Contratações Públicas) pela Prefeitura e entidades ligadas.</p>{cartoes([(nf(LIC["n"]), "compras e licitações"), (reais(LIC["valor_homologado"]), "valor homologado")])}<h2>Por modalidade</h2>{lista_ul(li_m)}<p class="suave">Licitação ou contrato não prova irregularidade nem que o serviço foi feito.</p>', "#/licitacoes")
+       f'<p class="eyebrow">Dinheiro público</p><h1>Licitações e contratos</h1><p>Compras, licitações e contratos publicados no PNCP (Portal Nacional de Contratações Públicas) pela Prefeitura e entidades ligadas.</p>{cartoes([(nf(LIC["n"]), "compras e licitações"), (reais(LIC["valor_homologado"]), "valor homologado")])}<h2>Por modalidade</h2>{lista_ul(li_m)}<p class="suave">Licitação ou contrato não prova irregularidade nem que o serviço foi feito.</p><h2>Como ler</h2><p>Valor estimado é quanto o órgão calculava gastar; valor homologado é o resultado da compra, que ainda não é o valor pago. Dispensa e inexigibilidade são previstas em lei. Saiba mais no guia <a href="{BASE}guias/licitacao-dispensa-inexigibilidade/">Licitação, dispensa e inexigibilidade</a>.</p>', "#/licitacoes")
 
 pagina("sobre/", "O que é o Radar Campinas", "Um jeito fácil de ver o que acontece na Câmara de Campinas e nas contas da cidade, com dados oficiais, sem nota e sem opinião.",
        PI.sobre_html(CTX), "#/sobre", cta=False, anuncio=False)
@@ -241,6 +249,20 @@ pagina("contato/", "Contato e correções", "Como reportar um erro, tirar uma d�
        PI.contato_html(CTX), "#/", cta=False, anuncio=False)
 pagina("privacidade/", "Privacidade e termos de uso", "Política de privacidade e termos de uso do Radar Campinas: o que o site coleta, cookies, anúncios, dados públicos e como pedir correções.",
        PI.privacidade_html(CTX), "#/", cta=False, anuncio=False)
+
+# ---------------- guias (texto original) ----------------
+lis = []
+for slug_g, titulo_g, desc_g, texto_g in GU.GUIAS:
+    lis.append(f'<li><a href="{BASE}guias/{slug_g}/"><b>{esc(titulo_g)}</b></a><br>{esc(desc_g)}</li>')
+    ld_art = json.dumps({"@context": "https://schema.org", "@type": "Article", "headline": titulo_g, "inLanguage": "pt-BR", "dateModified": META["gerado_em"],
+                         "author": {"@type": "Organization", "name": "Radar Campinas"}, "url": f"{BASE}guias/{slug_g}/"}, ensure_ascii=False)
+    outros = "".join(f'<li><a href="{BASE}guias/{s2}/">{esc(t2)}</a></li>' for s2, t2, _, _ in GU.GUIAS if s2 != slug_g)
+    pagina(f"guias/{slug_g}/", titulo_g, desc_g,
+           f'<article class="artigo"><p class="eyebrow"><a href="{BASE}guias/">Guias</a></p><h1>{esc(titulo_g)}</h1>{texto_g(CTX)}<h2>Outros guias</h2><ul>{outros}</ul></article>',
+           "#/", f'<script type="application/ld+json">{ld_art}</script>\n', cta=False, anuncio=True)
+pagina("guias/", "Guias: entenda a Câmara e o dinheiro público", "Guias em linguagem simples sobre vereadores, leis, pedidos para a rua, gastos, licitações e acesso à informação em Campinas.",
+       f'<p class="eyebrow">Guias</p><h1>Entenda a Câmara e o dinheiro público</h1><p>Textos curtos, escritos para quem não acompanha política, explicando como as coisas funcionam e como ler os números deste site.</p><ul class="artigo" style="display:flex;flex-direction:column;gap:14px">{"".join(lis)}</ul>',
+       "#/", cta=False)
 
 # ---------------- AdSense: ads.txt e tag no <head> da página principal ----------------
 ads_txt = SITE / "ads.txt"
@@ -262,7 +284,7 @@ if _h2 != _h:
     _idx.write_text(_h2, encoding="utf-8")
 
 # ---------------- sitemap e robots ----------------
-urls = [("", "1.0")] + [(p, "0.9" if p in ("vereadores/", "leis/", "gastos/", "licitacoes/", "pedidos-repetidos/") else "0.7" if p.startswith("vereador/") or p in ("sobre/", "metodologia/", "privacidade/", "contato/") else "0.6") for p in paginas]
+urls = [("", "1.0")] + [(p, "0.9" if p in ("vereadores/", "leis/", "gastos/", "licitacoes/", "pedidos-repetidos/") else "0.7" if p.startswith("vereador/") or p in ("sobre/", "metodologia/", "privacidade/", "contato/") or p.startswith("guias/") else "0.6") for p in paginas]
 (SITE / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{BASE}{p}</loc><lastmod>{META['gerado_em']}</lastmod><priority>{pr}</priority></url>\n" for p, pr in urls) + "</urlset>\n", encoding="utf-8")
 (SITE / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {BASE}sitemap.xml\n", encoding="utf-8")
 print(f"{len(paginas)} páginas estáticas (vereadores {len(G['vereadores'])}, bairros {len(bairros)}, grupos {len(META['grupos'])}) + sitemap.xml e robots.txt | base {BASE}")
