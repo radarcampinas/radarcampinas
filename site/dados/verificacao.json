@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-12-24",
+ "gerado_em": "2026-12-25",
  "presenca_relatorio": {
   "comparados": 38,
   "iguais": 5,
@@ -155,7 +155,7 @@
   "soma_confere": true,
   "fornecedores_contratos_no_tce": [
    1301,
-   1584
+   1585
   ],
   "camara_pago": 355144852.54,
   "terceiros_total": 9299123564.05,
@@ -175,9 +175,9 @@
   ]
  },
  "licitacoes": {
-  "compras": 4015,
-  "contratos": 2921,
-  "valor_homologado": 4498417818.27,
+  "compras": 4016,
+  "contratos": 2923,
+  "valor_homologado": 4498473277.3,
   "ids_unicos": true,
   "orgaos": [
    "Camprev",
